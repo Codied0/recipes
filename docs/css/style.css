@@ -174,13 +174,10 @@ main > h1, section > h1 { margin: 24px 0 6px; }
 }
 
 .brandIcon {
-    display: grid;
-    place-items: center;
+    display: block;
+    flex-shrink: 0;
     width: 36px;
     height: 36px;
-    border-radius: 11px;
-    background-color: var(--accent-soft);
-    font-size: 19px;
 }
 
 .backButton {
