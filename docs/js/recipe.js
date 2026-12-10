@@ -13,7 +13,7 @@ const doneIngredients = new Set();
 function renderHero() {
     const hero = document.getElementById("recipeHero");
     if (recipe.image) {
-        hero.innerHTML = `<img src="${escapeHtml(recipe.image)}" alt="${escapeHtml(recipe.title)}">`;
+        hero.innerHTML = imageTag(recipe.image, recipe.title);
         hero.hidden = false;
     } else {
         hero.innerHTML = "";

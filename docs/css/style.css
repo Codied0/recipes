@@ -958,6 +958,75 @@ textarea {
     color: var(--muted);
 }
 
+/* Offline-Hinweis direkt unter der Kopfleiste */
+#offlineBanner {
+    position: sticky;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top));
+    z-index: 90;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    color: #fff;
+    background-color: var(--muted);
+}
+
+/* "Als App installieren" */
+.installBanner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 8px 12px 14px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.installBanner img {
+    flex-shrink: 0;
+    border-radius: 10px;
+}
+
+.installBanner div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.35;
+}
+
+.installBanner small {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.shareIcon {
+    display: inline-block;
+    width: 14px;
+    height: 16px;
+    margin: 0 2px;
+    vertical-align: -2px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23007aff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 8l5-5 5 5'/%3E%3Cpath d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Als installierte App: kein Text-Markieren bei Tipp-Gesten, kein Überscroll-Effekt */
+@media (display-mode: standalone) {
+    body {
+        overscroll-behavior-y: none;
+    }
+
+    .ingredientItem,
+    .step,
+    .button,
+    .chip {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+}
+
 #toast {
     position: fixed;
     left: 50%;

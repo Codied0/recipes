@@ -40,7 +40,7 @@ function renderChips() {
 
 function cardHtml(recipe) {
     const image = recipe.image
-        ? `<img src="${escapeHtml(recipe.image)}" alt="" loading="lazy">`
+        ? imageTag(recipe.image, "", 'loading="lazy"')
         : `<div class="noImage">${escapeHtml(recipe.title.charAt(0).toUpperCase())}</div>`;
 
     const totalTime = formatDuration((recipe.prepTimeMinutes || 0) + (recipe.cookTimeMinutes || 0));
@@ -86,6 +86,27 @@ chipContainer.addEventListener("click", event => {
 
 searchInput.addEventListener("input", render);
 
+// Alle Rezepte im Hintergrund laden, damit sie offline verfügbar sind
+// (höchstens alle 6 Stunden, nur wenn der Service Worker schon aktiv ist)
+function prefetchForOffline(recipes) {
+    if (!navigator.onLine || !navigator.serviceWorker?.controller) return;
+    const key = "offlinePrefetchAt";
+    if (Date.now() - Number(localStorage.getItem(key) || 0) < 6 * 60 * 60 * 1000) return;
+    localStorage.setItem(key, String(Date.now()));
+
+    const run = async () => {
+        for (const recipe of recipes) {
+            try {
+                await fetchRecipe(recipe.id);
+                if (isOwnImage(recipe.image)) await fetch(recipe.image);
+            } catch {
+                break;
+            }
+        }
+    };
+    (window.requestIdleCallback || setTimeout)(run);
+}
+
 async function load() {
     initAuth();
     try {
@@ -94,6 +115,7 @@ async function load() {
         recipeCount.textContent = n === 1 ? "1 Rezept" : `${n} Rezepte`;
         renderChips();
         render();
+        prefetchForOffline(state.recipes);
     } catch (error) {
         recipeCount.textContent = error.message;
     }

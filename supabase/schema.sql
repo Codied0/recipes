@@ -70,6 +70,15 @@ revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated;
 
 
+-- ---------- Tabellen für die Webseite freigeben ----------
+-- (neue Supabase-Projekte geben Tabellen nicht mehr automatisch frei;
+--  was genau erlaubt ist, regeln die Policies darunter)
+
+grant usage on schema public to anon, authenticated;
+grant select on public.recipes, public.ingredients, public.steps to anon, authenticated;
+grant insert, update, delete on public.recipes, public.ingredients, public.steps to authenticated;
+
+
 -- ---------- Zugriffsregeln (Row Level Security) ----------
 
 alter table public.recipes     enable row level security;

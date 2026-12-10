@@ -32,6 +32,16 @@ function imageOf(row) {
     return row.image_url || null;
 }
 
+// Fotos aus Supabase per CORS laden, damit der Service Worker sie offline speichern kann
+function isOwnImage(url) {
+    return Boolean(url) && url.startsWith(SUPABASE_URL.replace(/\/$/, "") + "/storage/");
+}
+
+function imageTag(url, alt = "", extra = "") {
+    const cors = isOwnImage(url) ? ' crossorigin="anonymous"' : "";
+    return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}"${cors} ${extra}>`;
+}
+
 function toSummary(row) {
     return {
         id: row.id,
@@ -225,6 +235,84 @@ function showToast(message, isError = false) {
     clearTimeout(showToast.timer);
     showToast.timer = setTimeout(() => toast.classList.remove("visible"), 3000);
 }
+
+// ---------- App (PWA) ----------
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {
+            // z. B. in privaten Fenstern nicht erlaubt – Seite funktioniert trotzdem
+        });
+    });
+}
+
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// Hinweis, wenn keine Internetverbindung besteht
+function updateOnlineState() {
+    let banner = document.getElementById("offlineBanner");
+    if (navigator.onLine) {
+        banner?.remove();
+        return;
+    }
+    if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "offlineBanner";
+        banner.setAttribute("role", "status");
+        banner.textContent = "Offline – du siehst gespeicherte Rezepte";
+        document.querySelector(".topbar")?.after(banner);
+    }
+}
+
+window.addEventListener("online", updateOnlineState);
+window.addEventListener("offline", updateOnlineState);
+updateOnlineState();
+
+// "Als App installieren" (Android: echter Knopf, iPhone: Anleitung)
+let installPrompt = null;
+const INSTALL_DISMISSED_KEY = "installHintDismissed";
+
+function showInstallBanner() {
+    const banner = document.getElementById("installBanner");
+    if (!banner || isStandalone || localStorage.getItem(INSTALL_DISMISSED_KEY)) return;
+
+    banner.innerHTML = installPrompt
+        ? `<img src="icons/icon-192.png" alt="" width="40" height="40">
+           <div><strong>Als App installieren</strong><small>Schneller Zugriff, auch offline</small></div>
+           <button type="button" class="button primary small" data-install>Installieren</button>
+           <button type="button" class="iconButton" data-dismiss aria-label="Schließen">✕</button>`
+        : `<img src="icons/icon-192.png" alt="" width="40" height="40">
+           <div><strong>Als App installieren</strong><small>Tippe auf <span class="shareIcon" aria-label="Teilen"></span> und dann „Zum Home-Bildschirm“</small></div>
+           <button type="button" class="iconButton" data-dismiss aria-label="Schließen">✕</button>`;
+    banner.hidden = false;
+
+    banner.querySelector("[data-install]")?.addEventListener("click", async () => {
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        banner.hidden = true;
+    });
+    banner.querySelector("[data-dismiss]").addEventListener("click", () => {
+        localStorage.setItem(INSTALL_DISMISSED_KEY, "1");
+        banner.hidden = true;
+    });
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    showInstallBanner();
+});
+
+window.addEventListener("appinstalled", () => {
+    const banner = document.getElementById("installBanner");
+    if (banner) banner.hidden = true;
+});
+
+if (isIos && !isStandalone) showInstallBanner();
+
 
 async function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) {
