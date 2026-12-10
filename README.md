@@ -1,96 +1,140 @@
 # Rezeptmanager
 
-Rezepte per KI-Importdatei anlegen und auf jedem Gerät (vor allem Handy) ansehen.
+Eine persönliche Rezeptsammlung als Web-App: Die Rezepte kommen per KI-Importdatei in die
+Sammlung und lassen sich auf jedem Gerät ansehen. Die App ist vor allem fürs Handy und für
+die Küche gedacht.
 
-- **Webseite:** GitHub Pages (Ordner `docs/`)
-- **Datenbank, Login und Fotos:** Supabase
-- **Ansehen:** für alle, ohne Login
-- **Importieren, Fotos und Löschen:** nur dein Account
+**Live:** <https://codied0.github.io/recipes/>
 
-## Einrichtung
+## Die Idee
 
-### 1. Supabase
+Rezepte abzutippen ist mühsam. Stattdessen bekommt eine KI (Claude, ChatGPT o. Ä.) das
+Rezept in beliebiger Form, etwa als Link, kopierten Text, Foto einer Kochbuchseite oder
+handgeschriebenen Zettel. Sie wandelt es in ein festes JSON-Format um, und diese Datei wird
+auf der Import-Seite eingefügt. Danach liegt das Rezept sauber strukturiert in der Sammlung,
+mit umrechenbaren Mengen, einzelnen Arbeitsschritten, Zeiten und Kategorie.
 
-1. Auf <https://supabase.com> ein kostenloses Projekt anlegen.
-   Als Region eine in der EU wählen, z. B. Frankfurt.
-2. **SQL Editor** → **New query**: den Inhalt von [`supabase/schema.sql`](supabase/schema.sql)
-   einfügen und auf **Run** klicken. Damit sind Tabellen, Zugriffsregeln, Import-Funktion
-   und Foto-Speicher angelegt.
-3. **Authentication** → **Users** → **Add user** → **Create new user**: deine E-Mail und ein
-   sicheres Passwort eingeben und **Auto Confirm User** anhaken.
-4. Wieder im **SQL Editor** dich als Admin eintragen (E-Mail anpassen):
-   ```sql
-   insert into public.admins (user_id)
-   select id from auth.users where email = 'deine@email.de'
-   on conflict do nothing;
-   ```
-5. **Authentication** → **Sign In / Providers**: **Allow new users to sign up** ausschalten.
-   Fremde könnten zwar sowieso nichts ändern, so kann sich aber auch niemand registrieren.
-6. **Project Settings** → **API Keys**: die Project-URL und den **publishable key**
-   (bei älteren Projekten: **anon public**) kopieren.
+## Funktionen
 
-### 2. Konfiguration
+**Für alle Besucher**
 
-Beide Werte in [`docs/js/config.js`](docs/js/config.js) eintragen.
+- Übersicht aller Rezepte als Karten, mit Suche nach Titel, Zutaten und Tags sowie einem
+  Filter nach Kategorie
+- Rezeptansicht mit Foto, Zeiten, Schwierigkeit und Portionen
+- Portionsrechner: Die Mengen passen sich automatisch an und werden als Brüche wie ½ oder ¾
+  angezeigt, wo das sinnvoll ist
+- Zutaten und Arbeitsschritte zum Abhaken beim Kochen
+- Kochmodus, der den Bildschirm anlässt
+- Rezepte teilen oder als Importdatei exportieren
+- Druckansicht
 
-> Der publishable/anon key darf öffentlich in der Webseite stehen, die Datenbank schützt
-> sich über ihre Zugriffsregeln selbst. Den **secret**- bzw. **service_role**-Key niemals
-> eintragen oder hochladen!
+**Nur für den Besitzer (nach Login)**
 
-### 3. GitHub Pages
+- Rezepte aus KI-Importdateien importieren, auch mehrere auf einmal
+- Vor dem Import wird die Datei geprüft. Fehler erscheinen auf Deutsch und lassen sich
+  direkt an die KI zurückgeben.
+- Bestehende Rezepte ändern: exportieren, von der KI anpassen lassen, wieder importieren
+- Fotos hochladen (direkt mit der Handykamera, werden automatisch verkleinert)
+- Rezepte löschen
 
-1. Den Projektordner ins Repository hochladen, also `docs/`, `supabase/` und `README.md`.
-2. Im Repository: **Settings** → **Pages** → **Source:** *Deploy from a branch* →
-   **Branch:** `main`, Ordner **`/docs`** → **Save**.
-3. Nach 1–2 Minuten ist die Seite unter `https://<benutzername>.github.io/<repository>/`
-   erreichbar.
+**Als App**
 
-### 4. Supabase wach halten (empfohlen)
+- Lässt sich als App auf Android und iPhone installieren (Progressive Web App)
+- Offline nutzbar: Rezepte und Fotos werden im Hintergrund gespeichert und funktionieren
+  auch ohne Empfang
+- Mobile-first-Design mit automatischem Dark Mode
 
-Kostenlose Supabase-Projekte werden nach 7 Tagen ohne Zugriffe pausiert. Wenn die Seite
-selten genutzt wird, hält ein GitHub-Workflow das Projekt wach, der die Datenbank zweimal
-pro Woche kurz anfragt (Datei `.github/workflows/supabase-keepalive.yml`, noch nicht
-angelegt). Damit er funktioniert:
+## Wie es funktioniert
 
-1. Im Repository **Settings** → **Secrets and variables** → **Actions** →
-   **New repository secret** wählen.
-2. `SUPABASE_URL` und `SUPABASE_KEY` anlegen, mit denselben Werten wie in `config.js`.
+```
+Browser / App
+     │
+     ├──► GitHub Pages   liefert die Webseite aus (HTML, CSS, JavaScript)
+     │
+     └──► Supabase       Datenbank (Postgres), Login, Foto-Speicher
+```
 
-Ein pausiertes Projekt lässt sich im Supabase-Dashboard auch jederzeit per Klick wieder
-starten.
+Es gibt keinen eigenen Server. Die Webseite ist rein statisch und spricht direkt mit
+Supabase.
 
-## Benutzung
+**Sicherheit:** Die Zugriffsregeln liegen in der Datenbank selbst (Row Level Security).
+Lesen darf jeder. Schreiben, Löschen und Fotos hochladen darf nur ein Account, der in der
+Tabelle `admins` eingetragen ist. Der Schlüssel in `docs/js/config.js` ist der öffentliche
+„publishable key“ von Supabase und darf deshalb im Code stehen.
 
-**Tipp fürs Handy:** Im Browser „Zum Startbildschirm hinzufügen“ wählen. Dann startet die
-Seite wie eine App.
+**Import:** Die Datei wird im Browser gegen das JSON-Schema geprüft und dann über die
+Datenbankfunktion `import_recipes` in einer einzigen Transaktion gespeichert. Schlägt etwas
+fehl, wird nichts gespeichert. Ein Rezept mit gleichem Titel wird überschrieben, ein
+vorhandenes Foto bleibt erhalten.
 
-**Anmelden:** Unten auf der Seite auf **Anmelden** tippen. Die Anmeldung bleibt auf dem
-Gerät gespeichert.
+**Offline:** Ein Service Worker speichert die Seiten, die Rezeptdaten und die Fotos. Neue
+Inhalte haben immer Vorrang. Der gespeicherte Stand wird nur genutzt, wenn keine Verbindung
+besteht.
 
-**Rezepte importieren:**
-
-1. Auf der Import-Seite **Prompt kopieren** und in eine KI einfügen.
-2. Das Rezept dazuschreiben: Text, Link oder Foto aus dem Kochbuch.
-3. Die Antwort der KI einfügen und **Importieren** drücken.
-
-**Rezept ändern:** Auf der Rezeptseite **Export** wählen, die Datei der KI mit dem
-Änderungswunsch geben und das Ergebnis wieder importieren. Ein Rezept mit gleichem Titel
-wird überschrieben, das Foto bleibt erhalten.
+**Wach halten:** Ein GitHub-Workflow fragt die Datenbank zweimal pro Woche kurz an, damit
+das kostenlose Supabase-Projekt nicht wegen Inaktivität pausiert wird.
 
 ## Import-Format
 
-Beschrieben in [`docs/import-format/`](docs/import-format/):
+Jede Importdatei enthält ein oder mehrere Rezepte:
+
+```json
+{
+  "format": "rezeptmanager",
+  "version": 1,
+  "recipes": [
+    {
+      "title": "Spaghetti Carbonara",
+      "category": "Hauptgericht",
+      "servings": 4,
+      "prepTimeMinutes": 10,
+      "cookTimeMinutes": 15,
+      "ingredients": [
+        { "amount": 400, "unit": "g", "name": "Spaghetti" },
+        { "amount": 4, "unit": null, "name": "Eigelb" }
+      ],
+      "steps": ["Spaghetti bissfest garen.", "…"]
+    }
+  ]
+}
+```
+
+Die genaue Beschreibung liegt in [`docs/import-format/`](docs/import-format/):
 
 | Datei | Inhalt |
 | --- | --- |
-| `KI-Prompt.md` | fertiger Prompt für die KI |
-| `rezept-import.schema.json` | genaue Definition (JSON Schema), danach prüft die Seite vor dem Import |
-| `beispiel.json` | Beispiel mit zwei Rezepten |
+| [`rezept-import.schema.json`](docs/import-format/rezept-import.schema.json) | vollständige Definition als JSON Schema |
+| [`beispiel.json`](docs/import-format/beispiel.json) | Beispiel mit zwei Rezepten, eines davon mit Zutatengruppen |
+| [`KI-Prompt.md`](docs/import-format/KI-Prompt.md) | Prompt für eine einzelne Umwandlung (über den Knopf auf der Import-Seite kopierbar) |
+| [`KI-Chat-Anweisungen.md`](docs/import-format/KI-Chat-Anweisungen.md) | dauerhafte Anweisungen für einen eigenen KI-Chat, der Links, Texte und Fotos automatisch umwandelt |
 
 ## Aufbau
 
-| Pfad | Inhalt |
-| --- | --- |
-| `docs/` | die Webseite: HTML, CSS, JavaScript |
-| `docs/js/config.js` | Supabase-Verbindung |
-| `supabase/schema.sql` | Tabellen, Zugriffsregeln, Import-Funktion, Foto-Speicher |
+```
+docs/                          Webseite (von GitHub Pages veröffentlicht)
+├── index.html                 Übersicht
+├── recipe.html                Rezeptansicht
+├── import.html                Login und Import
+├── sw.js                      Service Worker (Offline, Installation)
+├── manifest.webmanifest       App-Beschreibung für die Installation
+├── icons/                     App-Icons
+├── css/style.css              Design
+├── js/
+│   ├── config.js              Supabase-Verbindung
+│   ├── app.js                 gemeinsame Funktionen (Daten, Login, PWA)
+│   ├── index.js               Übersicht
+│   ├── recipe.js              Rezeptansicht
+│   ├── import.js              Import
+│   └── validate.js            Prüfung der Importdateien
+└── import-format/             Format, Beispiel und KI-Prompts
+
+supabase/schema.sql            Tabellen, Zugriffsregeln, Import-Funktion, Foto-Speicher
+.github/workflows/             Workflow, der Supabase wach hält
+```
+
+## Technik
+
+- HTML, CSS und JavaScript ohne Framework und ohne Build-Schritt
+- [Supabase](https://supabase.com): Postgres, Auth, Storage
+- [GitHub Pages](https://pages.github.com) für das Hosting
+- Service Worker und Web App Manifest für die Installation als App
