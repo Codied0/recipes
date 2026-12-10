@@ -1,0 +1,66 @@
+{
+  "format": "rezeptmanager",
+  "version": 1,
+  "recipes": [
+    {
+      "title": "Spaghetti Carbonara",
+      "description": "Der römische Klassiker – cremig ohne Sahne, nur mit Ei, Käse und Speck.",
+      "category": "Hauptgericht",
+      "tags": ["italienisch", "pasta", "schnell"],
+      "servings": 4,
+      "prepTimeMinutes": 10,
+      "cookTimeMinutes": 15,
+      "difficulty": "mittel",
+      "ingredients": [
+        { "amount": 400, "unit": "g", "name": "Spaghetti" },
+        { "amount": 150, "unit": "g", "name": "Guanciale", "note": "oder Pancetta, gewürfelt" },
+        { "amount": 4, "unit": null, "name": "Eigelb" },
+        { "amount": 1, "unit": null, "name": "Ei" },
+        { "amount": 80, "unit": "g", "name": "Pecorino Romano", "note": "fein gerieben" },
+        { "amount": null, "unit": null, "name": "Schwarzer Pfeffer", "note": "frisch gemahlen" },
+        { "amount": null, "unit": null, "name": "Salz" }
+      ],
+      "steps": [
+        "Reichlich Wasser aufkochen, salzen und die Spaghetti darin bissfest garen.",
+        "Guanciale in einer großen Pfanne ohne Öl bei mittlerer Hitze knusprig auslassen, dann vom Herd nehmen.",
+        "Eigelbe, Ei und Pecorino mit viel Pfeffer zu einer dicken Creme verrühren.",
+        "Spaghetti abgießen, dabei eine Tasse Nudelwasser auffangen, und sofort in die Pfanne zum Guanciale geben.",
+        "Pfanne vom Herd nehmen, Eiercreme unterrühren und mit etwas Nudelwasser cremig ziehen lassen. Nicht mehr erhitzen, sonst stockt das Ei.",
+        "Mit Pecorino und Pfeffer bestreut sofort servieren."
+      ],
+      "notes": "Die Pfanne darf beim Unterrühren der Eier nicht mehr auf der heißen Platte stehen.",
+      "source": null,
+      "imageUrl": null
+    },
+    {
+      "title": "Schneller Rührkuchen",
+      "description": "Einfacher Grundteig für eine Kastenform.",
+      "category": "Gebäck",
+      "tags": ["backen", "vegetarisch"],
+      "servings": 12,
+      "prepTimeMinutes": 15,
+      "cookTimeMinutes": 50,
+      "difficulty": "einfach",
+      "ingredients": [
+        { "group": "Für den Teig", "amount": 250, "unit": "g", "name": "Butter", "note": "zimmerwarm" },
+        { "group": "Für den Teig", "amount": 200, "unit": "g", "name": "Zucker" },
+        { "group": "Für den Teig", "amount": 1, "unit": "Packung", "name": "Vanillezucker" },
+        { "group": "Für den Teig", "amount": 4, "unit": null, "name": "Eier" },
+        { "group": "Für den Teig", "amount": 300, "unit": "g", "name": "Mehl" },
+        { "group": "Für den Teig", "amount": 1, "unit": "Packung", "name": "Backpulver" },
+        { "group": "Für den Teig", "amount": 100, "unit": "ml", "name": "Milch" },
+        { "group": "Zum Bestäuben", "amount": 2, "unit": "EL", "name": "Puderzucker" }
+      ],
+      "steps": [
+        "Backofen auf 175 °C Ober-/Unterhitze vorheizen und eine Kastenform fetten.",
+        "Butter, Zucker und Vanillezucker cremig schlagen, dann die Eier einzeln unterrühren.",
+        "Mehl und Backpulver mischen und abwechselnd mit der Milch unterrühren.",
+        "Teig in die Form füllen und ca. 50 Minuten backen (Stäbchenprobe).",
+        "Abkühlen lassen und mit Puderzucker bestäuben."
+      ],
+      "notes": null,
+      "source": null,
+      "imageUrl": null
+    }
+  ]
+}

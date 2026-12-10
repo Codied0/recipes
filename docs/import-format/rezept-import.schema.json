@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rezeptmanager:rezept-import:v1",
+  "title": "Rezeptmanager Import-Datei (Version 1)",
+  "description": "Eine Import-Datei enthält ein oder mehrere Rezepte. Alle Texte auf Deutsch.",
+  "type": "object",
+  "required": ["format", "version", "recipes"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "rezeptmanager",
+      "description": "Kennung des Dateiformats. Immer \"rezeptmanager\"."
+    },
+    "version": {
+      "const": 1,
+      "description": "Version des Formats. Immer 1."
+    },
+    "recipes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/recipe" }
+    }
+  },
+  "$defs": {
+    "recipe": {
+      "type": "object",
+      "required": ["title", "servings", "ingredients", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Name des Rezepts, z. B. \"Spaghetti Carbonara\"."
+        },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 500,
+          "description": "Kurze Beschreibung in 1–2 Sätzen."
+        },
+        "category": {
+          "type": ["string", "null"],
+          "enum": ["Frühstück", "Vorspeise", "Hauptgericht", "Beilage", "Salat", "Suppe", "Dessert", "Gebäck", "Snack", "Getränk", "Sonstiges", null],
+          "description": "Genau eine Kategorie aus der Liste."
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 30 },
+          "maxItems": 10,
+          "uniqueItems": true,
+          "description": "Schlagwörter in Kleinbuchstaben, z. B. \"vegetarisch\", \"schnell\", \"italienisch\"."
+        },
+        "servings": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Anzahl Portionen, auf die sich die Mengen beziehen."
+        },
+        "prepTimeMinutes": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Arbeitszeit (Schneiden, Vorbereiten) in Minuten."
+        },
+        "cookTimeMinutes": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Koch-, Back- oder Ruhezeit in Minuten."
+        },
+        "difficulty": {
+          "type": ["string", "null"],
+          "enum": ["einfach", "mittel", "schwer", null]
+        },
+        "ingredients": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/ingredient" }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1, "maxLength": 1000 },
+          "description": "Zubereitungsschritte in der richtigen Reihenfolge. Ein Arbeitsschritt pro Eintrag, ohne Nummerierung."
+        },
+        "notes": {
+          "type": ["string", "null"],
+          "maxLength": 2000,
+          "description": "Tipps, Varianten, Aufbewahrung."
+        },
+        "source": {
+          "type": ["string", "null"],
+          "maxLength": 300,
+          "description": "Herkunft des Rezepts (z. B. \"Oma\", Buchtitel, URL). Nichts erfinden."
+        },
+        "imageUrl": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "pattern": "^https?://",
+          "maxLength": 2000,
+          "description": "Öffentlich erreichbare Bild-URL. Nur angeben, wenn sie wirklich existiert, sonst null."
+        }
+      }
+    },
+    "ingredient": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "type": ["string", "null"],
+          "maxLength": 60,
+          "description": "Optionale Gruppe, z. B. \"Für den Teig\" oder \"Für die Soße\". Zutaten derselben Gruppe stehen direkt hintereinander."
+        },
+        "amount": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "description": "Menge als Zahl (Dezimalpunkt, z. B. 0.5). null bei \"nach Geschmack\"."
+        },
+        "unit": {
+          "type": ["string", "null"],
+          "enum": ["g", "kg", "mg", "ml", "cl", "l", "TL", "EL", "Msp.", "Prise", "Tasse", "Bund", "Zehe", "Scheibe", "Dose", "Packung", "Becher", "Handvoll", "Zweig", "Blatt", null],
+          "description": "Einheit aus der Liste. null bei zählbaren Dingen (\"2 Eier\") oder ohne Mengenangabe."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name der Zutat, z. B. \"Eier\", \"Parmesan\"."
+        },
+        "note": {
+          "type": ["string", "null"],
+          "maxLength": 100,
+          "description": "Zusatz, z. B. \"fein gehackt\", \"zimmerwarm\", \"optional\"."
+        }
+      }
+    }
+  }
+}

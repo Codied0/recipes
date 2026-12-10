@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Rezeptmanager</title>
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbarInner">
+            <a href="./" class="brand"><span class="brandIcon">🍳</span><span>Rezeptmanager</span></a>
+            <a href="import.html" class="button primary small" data-admin hidden>+ Import</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Rezepte</h1>
+            <p id="recipeCount" class="muted">Lade Rezepte …</p>
+
+            <div class="searchBox">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" id="search" placeholder="Rezept oder Zutat suchen" enterkeyhint="search" autocomplete="off">
+            </div>
+
+            <div id="categoryChips" class="chips" role="tablist" aria-label="Kategorien"></div>
+        </section>
+
+        <ul id="recipeList" class="recipeGrid"></ul>
+
+        <div id="emptyState" class="emptyState" hidden>
+            <p id="emptyMessage"></p>
+            <a href="import.html" class="button primary" data-admin hidden>Rezepte importieren</a>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <a href="import.html" data-guest>Anmelden</a>
+        <button type="button" id="logoutButton" class="linkButton" data-admin hidden>Abmelden</button>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/index.js"></script>
+</body>
+</html>

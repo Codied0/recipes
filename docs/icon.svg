@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#e4572e"/>
+  <g fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Gabel -->
+    <path d="M176 120v92a40 40 0 0 0 80 0v-92"/>
+    <path d="M216 120v272"/>
+    <!-- Messer -->
+    <path d="M336 392V120c-36 24-52 76-52 132h52"/>
+  </g>
+</svg>

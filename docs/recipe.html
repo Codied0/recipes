@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Rezept</title>
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="recipePage">
+    <header class="topbar">
+        <div class="topbarInner">
+            <a href="./" class="backButton" aria-label="Zurück zur Übersicht">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                <span>Rezepte</span>
+            </a>
+            <div class="topbarActions">
+                <button type="button" id="shareButton" class="iconButton" aria-label="Teilen" title="Teilen">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <p id="loading" class="muted center">Lade Rezept …</p>
+
+        <div id="notFound" class="panel center" hidden>
+            <h2>Rezept nicht gefunden</h2>
+            <p class="muted">Dieses Rezept existiert nicht (mehr).</p>
+            <a href="./" class="button primary">Zur Übersicht</a>
+        </div>
+
+        <article id="recipe" hidden>
+            <div id="recipeHero" class="recipeHero"></div>
+
+            <div class="recipeHead">
+                <p id="recipeCategory" class="eyebrow"></p>
+                <h1 id="recipeTitle"></h1>
+                <p id="recipeDescription" class="lead"></p>
+                <ul id="recipeFacts" class="facts"></ul>
+            </div>
+
+            <div class="actionRow">
+                <button type="button" id="exportButton" class="button small">Export (.json)</button>
+                <button type="button" id="photoButton" class="button small" data-admin hidden>Foto ändern</button>
+                <button type="button" id="removePhotoButton" class="button small" data-admin hidden>Foto entfernen</button>
+                <button type="button" id="deleteButton" class="button small danger" data-admin hidden>Löschen</button>
+                <input type="file" id="photoInput" accept="image/*" hidden>
+            </div>
+
+            <label id="wakeLockRow" class="switchRow" hidden>
+                <span>
+                    <strong>Kochmodus</strong>
+                    <small>Bildschirm bleibt an</small>
+                </span>
+                <input type="checkbox" id="wakeLockToggle" role="switch">
+            </label>
+
+            <div class="segmented" role="tablist">
+                <button type="button" role="tab" data-tab="ingredients" aria-selected="true">Zutaten</button>
+                <button type="button" role="tab" data-tab="steps" aria-selected="false">Zubereitung</button>
+            </div>
+
+            <div id="recipeContent" class="recipeContent" data-tab="ingredients">
+                <section class="panel tabPanel" data-panel="ingredients">
+                    <div class="panelHead">
+                        <h2>Zutaten</h2>
+                        <div class="stepper" id="servingsStepper">
+                            <button type="button" id="servingsMinus" aria-label="Weniger Portionen">−</button>
+                            <span id="servingsLabel"></span>
+                            <button type="button" id="servingsPlus" aria-label="Mehr Portionen">+</button>
+                        </div>
+                    </div>
+                    <div id="recipeIngredients"></div>
+                    <p class="hint">Antippen zum Abhaken</p>
+                </section>
+
+                <section class="panel tabPanel" data-panel="steps">
+                    <h2>Zubereitung</h2>
+                    <ol id="recipeSteps" class="steps"></ol>
+                    <p class="hint">Antippen, wenn erledigt</p>
+                </section>
+            </div>
+
+            <section id="notesSection" class="panel notes" hidden>
+                <h2>Tipps</h2>
+                <p id="recipeNotes"></p>
+            </section>
+
+            <div id="recipeFooter" class="recipeFooter"></div>
+        </article>
+    </main>
+
+    <footer class="footer">
+        <a href="import.html" data-guest>Anmelden</a>
+        <button type="button" id="logoutButton" class="linkButton" data-admin hidden>Abmelden</button>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/recipe.js"></script>
+</body>
+</html>
