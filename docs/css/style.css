@@ -952,7 +952,9 @@ textarea {
 
 .footer {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+    gap: 4px 16px;
     padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
     font-size: 14px;
     color: var(--muted);

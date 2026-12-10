@@ -270,22 +270,49 @@ window.addEventListener("online", updateOnlineState);
 window.addEventListener("offline", updateOnlineState);
 updateOnlineState();
 
-// "Als App installieren" (Android: echter Knopf, iPhone: Anleitung)
+// "Als App installieren"
+//   Chrome/Edge (Android, PC): echter Installieren-Knopf, sobald der Browser es anbietet
+//   iPhone/iPad: Anleitung über das Teilen-Menü
+//   andere Android-Browser: Anleitung über das Browser-Menü
+//   In-App-Browser (WhatsApp, Instagram …): Hinweis, die Seite im Browser zu öffnen
 let installPrompt = null;
 const INSTALL_DISMISSED_KEY = "installHintDismissed";
+const isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || isIos;
+const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok|; wv\)/i.test(navigator.userAgent);
+const isSamsung = /SamsungBrowser/i.test(navigator.userAgent);
 
-function showInstallBanner() {
+function installHintHtml() {
+    if (installPrompt) {
+        return {
+            text: "Schneller Zugriff, auch offline",
+            button: `<button type="button" class="button primary small" data-install>Installieren</button>`
+        };
+    }
+    if (isInAppBrowser) {
+        return { text: "Öffne die Seite dafür in Chrome bzw. Safari (Menü → „Im Browser öffnen“)" };
+    }
+    if (isIos) {
+        return { text: `Tippe auf <span class="shareIcon" aria-label="Teilen"></span> und dann „Zum Home-Bildschirm“` };
+    }
+    if (isSamsung) {
+        return { text: "Tippe auf ☰ und dann „Seite hinzufügen zu“ → „Startbildschirm“" };
+    }
+    return { text: "Tippe im Browser auf ⋮ und dann „App installieren“ oder „Zum Startbildschirm hinzufügen“" };
+}
+
+function showInstallBanner(force = false) {
     const banner = document.getElementById("installBanner");
-    if (!banner || isStandalone || localStorage.getItem(INSTALL_DISMISSED_KEY)) return;
+    if (!banner || isStandalone) return;
+    if (!force && localStorage.getItem(INSTALL_DISMISSED_KEY)) return;
+    if (!installPrompt && !isMobile) return;
 
-    banner.innerHTML = installPrompt
-        ? `<img src="icons/icon-192.png" alt="" width="40" height="40">
-           <div><strong>Als App installieren</strong><small>Schneller Zugriff, auch offline</small></div>
-           <button type="button" class="button primary small" data-install>Installieren</button>
-           <button type="button" class="iconButton" data-dismiss aria-label="Schließen">✕</button>`
-        : `<img src="icons/icon-192.png" alt="" width="40" height="40">
-           <div><strong>Als App installieren</strong><small>Tippe auf <span class="shareIcon" aria-label="Teilen"></span> und dann „Zum Home-Bildschirm“</small></div>
-           <button type="button" class="iconButton" data-dismiss aria-label="Schließen">✕</button>`;
+    const hint = installHintHtml();
+    banner.innerHTML = `
+        <img src="icons/icon-192.png" alt="" width="40" height="40">
+        <div><strong>Als App installieren</strong><small>${hint.text}</small></div>
+        ${hint.button || ""}
+        <button type="button" class="iconButton" data-dismiss aria-label="Schließen">✕</button>
+    `;
     banner.hidden = false;
 
     banner.querySelector("[data-install]")?.addEventListener("click", async () => {
@@ -309,9 +336,29 @@ window.addEventListener("beforeinstallprompt", event => {
 window.addEventListener("appinstalled", () => {
     const banner = document.getElementById("installBanner");
     if (banner) banner.hidden = true;
+    document.getElementById("installLink")?.setAttribute("hidden", "");
 });
 
-if (isIos && !isStandalone) showInstallBanner();
+// Link in der Fußzeile: Hinweis jederzeit wieder anzeigen, auch nach dem Wegklicken
+const installLink = document.getElementById("installLink");
+if (installLink && !isStandalone) {
+    installLink.hidden = false;
+    installLink.addEventListener("click", () => {
+        if (!document.getElementById("installBanner")) {
+            window.location.href = "./#installieren";
+            return;
+        }
+        showInstallBanner(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+}
+
+if (window.location.hash === "#installieren") {
+    showInstallBanner(true);
+} else if (isMobile) {
+    // kurz warten, ob der Browser einen echten Installieren-Knopf anbietet
+    setTimeout(() => showInstallBanner(), 1500);
+}
 
 
 async function copyText(text) {
