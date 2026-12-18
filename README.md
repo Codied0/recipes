@@ -19,7 +19,7 @@ mit umrechenbaren Mengen, einzelnen Arbeitsschritten, Zeiten und Kategorie.
 **Für alle Besucher**
 
 - Übersicht aller Rezepte als Karten, mit Suche nach Titel, Zutaten und Tags sowie einem
-  Filter nach Kategorie
+  Filter nach Kategorie. Weitere Rezepte werden beim Scrollen nachgeladen.
 - Rezeptansicht mit Foto, Zeiten, Schwierigkeit und Portionen
 - Portionsrechner: Die Mengen passen sich automatisch an und werden als Brüche wie ½ oder ¾
   angezeigt, wo das sinnvoll ist
@@ -28,7 +28,15 @@ mit umrechenbaren Mengen, einzelnen Arbeitsschritten, Zeiten und Kategorie.
 - Rezepte teilen oder als Importdatei exportieren
 - Druckansicht
 
-**Nur für den Besitzer (nach Login)**
+**Für angemeldete Mitglieder**
+
+- Zugriff auf Sammlungen, die nur für Angemeldete freigegeben sind (eigene Registerkarte
+  je Sammlung, getrennt von „Meine Rezepte“)
+- Favoriten (♥), die mit dem Konto gespeichert und auf allen Geräten gleich sind
+- Accounts legt nur der Besitzer im Supabase-Dashboard an, eine Selbstregistrierung gibt
+  es nicht
+
+**Nur für den Besitzer (Admin)**
 
 - Rezepte aus KI-Importdateien importieren, auch mehrere auf einmal
 - Vor dem Import wird die Datei geprüft. Fehler erscheinen auf Deutsch und lassen sich
@@ -36,6 +44,11 @@ mit umrechenbaren Mengen, einzelnen Arbeitsschritten, Zeiten und Kategorie.
 - Bestehende Rezepte ändern: exportieren, von der KI anpassen lassen, wieder importieren
 - Fotos hochladen (direkt mit der Handykamera, werden automatisch verkleinert)
 - Rezepte löschen
+- Ganze Datensätze (JSON, JSON Lines oder CSV) als eigene Sammlung importieren: Felder
+  zuordnen, Zutatenzeilen wie „1/2 TL Zimt“ werden automatisch zerlegt, Vorschau vor dem
+  Hochladen. Sammlungen sind standardmäßig nur für Angemeldete sichtbar.
+- Fotovorschläge von [Pexels](https://www.pexels.com) mit Angabe des Fotografen; Rezepte
+  ohne Foto bekommen automatisch einen Vorschlag, der bestätigt oder ersetzt werden kann
 
 **Als App**
 
@@ -58,7 +71,8 @@ Es gibt keinen eigenen Server. Die Webseite ist rein statisch und spricht direkt
 Supabase.
 
 **Sicherheit:** Die Zugriffsregeln liegen in der Datenbank selbst (Row Level Security).
-Lesen darf jeder. Schreiben, Löschen und Fotos hochladen darf nur ein Account, der in der
+Rezepte ohne Sammlung und aus öffentlichen Sammlungen darf jeder lesen, die übrigen
+Sammlungen nur angemeldete Accounts. Favoriten sieht jeder nur selbst. Schreiben, Löschen und Fotos hochladen darf nur ein Account, der in der
 Tabelle `admins` eingetragen ist. Der Schlüssel in `docs/js/config.js` ist der öffentliche
 „publishable key“ von Supabase und darf deshalb im Code stehen.
 
@@ -67,9 +81,16 @@ Datenbankfunktion `import_recipes` in einer einzigen Transaktion gespeichert. Sc
 fehl, wird nichts gespeichert. Ein Rezept mit gleichem Titel wird überschrieben, ein
 vorhandenes Foto bleibt erhalten.
 
+**Suche:** Suche, Kategorien und seitenweises Laden laufen über die Datenbankfunktionen
+`search_recipes` und `recipe_categories`, damit auch große Sammlungen schnell bleiben.
+
+**Fotos:** Die Edge Function `photos` fragt Pexels an. Der API-Schlüssel liegt nur als
+Secret bei Supabase. Ein Zeitplan (`pg_cron`) ruft sie regelmäßig auf und versorgt Rezepte
+ohne Foto nach und nach mit Vorschlägen.
+
 **Offline:** Ein Service Worker speichert die Seiten, die Rezeptdaten und die Fotos. Neue
 Inhalte haben immer Vorrang. Der gespeicherte Stand wird nur genutzt, wenn keine Verbindung
-besteht.
+besteht. Beim Abmelden werden die gespeicherten Rezeptdaten gelöscht.
 
 **Wach halten:** Ein GitHub-Workflow fragt die Datenbank zweimal pro Woche kurz an, damit
 das kostenlose Supabase-Projekt nicht wegen Inaktivität pausiert wird.
@@ -114,21 +135,29 @@ Die genaue Beschreibung liegt in [`docs/import-format/`](docs/import-format/):
 docs/                          Webseite (von GitHub Pages veröffentlicht)
 ├── index.html                 Übersicht
 ├── recipe.html                Rezeptansicht
-├── import.html                Login und Import
+├── import.html                Import (KI-Datei und Datensätze)
+├── login.html                 Anmeldung
 ├── sw.js                      Service Worker (Offline, Installation)
 ├── manifest.webmanifest       App-Beschreibung für die Installation
 ├── icons/                     App-Icons
 ├── css/style.css              Design
+├── css/import.css             Zusatz-Design der Import-Seite
 ├── js/
 │   ├── config.js              Supabase-Verbindung
 │   ├── app.js                 gemeinsame Funktionen (Daten, Login, PWA)
 │   ├── index.js               Übersicht
 │   ├── recipe.js              Rezeptansicht
 │   ├── import.js              Import
+│   ├── login.js               Anmeldung
+│   ├── dataset-import.js      Datensatz-Import
+│   ├── ingredient-parser.js   zerlegt Zutatenzeilen und Anleitungstexte
 │   └── validate.js            Prüfung der Importdateien
 └── import-format/             Format, Beispiel und KI-Prompts
 
 supabase/schema.sql            Tabellen, Zugriffsregeln, Import-Funktion, Foto-Speicher
+supabase/migration-002.sql     Sammlungen, Favoriten, Suche (nach schema.sql ausführen)
+supabase/functions/photos/     Edge Function für Fotovorschläge
+supabase/photos-cron.sql       Zeitplan für die automatische Fotosuche
 .github/workflows/             Workflow, der Supabase wach hält
 ```
 

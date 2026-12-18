@@ -56,25 +56,75 @@ function toSummary(row) {
         image: imageOf(row),
         imagePath: row.image_path,
         imageUrl: row.image_url,
+        collectionId: row.collection_id ?? null,
         ingredientNames: (row.ingredients || []).map(i => i.name)
     };
 }
 
-async function fetchRecipes() {
+// Leere Werte weglassen, damit die Standardwerte der Datenbank greifen
+function compactArgs(args) {
+    const result = {};
+    for (const [key, value] of Object.entries(args)) {
+        if (value === null || value === undefined || value === "") continue;
+        result[key] = value;
+    }
+    return result;
+}
+
+/**
+ * Rezepte seitenweise vom Server suchen.
+ * scope: "mine" | "collection" | "favorites"
+ * Liefert { recipes, total }.
+ */
+async function searchRecipes({ scope = "mine", collection = null, category = null, query = "", limit = 48, offset = 0 } = {}) {
+    requireConfig();
+    const args = compactArgs({
+        q: (query || "").trim(),
+        p_collection: scope === "collection" ? collection : null,
+        p_scope: scope,
+        p_category: category,
+        p_limit: limit,
+        p_offset: offset
+    });
+    const { data, error } = await sb.rpc("search_recipes", args, { get: true });
+    if (error) throw toError(error);
+    const rows = Array.isArray(data) ? data : [];
+    const total = rows.length ? Number(rows[0].total_count) || 0 : 0;
+    return { recipes: rows.map(toSummary), total };
+}
+
+/** Kategorien, die im gewählten Bereich vorkommen */
+async function fetchCategories(scope = "mine", collection = null) {
+    requireConfig();
+    const args = compactArgs({
+        p_scope: scope,
+        p_collection: scope === "collection" ? collection : null
+    });
+    const { data, error } = await sb.rpc("recipe_categories", args, { get: true });
+    if (error) throw toError(error);
+    if (!Array.isArray(data)) return [];
+    // je nach Rückgabetyp: Liste von Texten oder von Zeilen
+    return data
+        .map(item => (item && typeof item === "object") ? (item.category ?? item.recipe_categories ?? Object.values(item)[0]) : item)
+        .filter(c => typeof c === "string" && c);
+}
+
+/** Sammlungen, die der aktuelle Benutzer sehen darf */
+async function fetchCollections() {
     requireConfig();
     const { data, error } = await sb
-        .from("recipes")
-        .select("id, title, description, category, tags, servings, prep_time_minutes, cook_time_minutes, difficulty, image_url, image_path, updated_at, ingredients(name)")
-        .order("updated_at", { ascending: false });
+        .from("collections")
+        .select("id, name, source_name, source_url, license_note, is_public")
+        .order("name");
     if (error) throw toError(error);
-    return data.map(toSummary);
+    return data || [];
 }
 
 async function fetchRecipe(id) {
     requireConfig();
     const { data, error } = await sb
         .from("recipes")
-        .select("*, ingredients(*), steps(*)")
+        .select("*, ingredients(*), steps(*), collection:collections(id, name, source_name, source_url, license_note)")
         .eq("id", id)
         .maybeSingle();
     if (error) throw toError(error);
@@ -85,15 +135,44 @@ async function fetchRecipe(id) {
         ...toSummary(data),
         notes: data.notes,
         source: data.source,
-        ingredients: [...data.ingredients].sort(byPosition).map(i => ({
+        collection: data.collection || null,
+        imageCredit: data.image_credit || null,
+        imageSuggested: data.image_suggested === true,
+        externalId: data.external_id ?? null,
+        ingredients: [...(data.ingredients || [])].sort(byPosition).map(i => ({
             group: i.group_name,
             amount: i.amount == null ? null : Number(i.amount),
             unit: i.unit,
             name: i.name,
             note: i.note
         })),
-        steps: [...data.steps].sort(byPosition).map(s => s.text)
+        steps: [...(data.steps || [])].sort(byPosition).map(s => s.text)
     };
+}
+
+
+// ---------- Favoriten ----------
+
+async function isFavorite(recipeId) {
+    if (!sb || !currentUser.loggedIn) return false;
+    const { data, error } = await sb
+        .from("favorites")
+        .select("recipe_id")
+        .eq("recipe_id", recipeId)
+        .maybeSingle();
+    if (error) throw toError(error);
+    return Boolean(data);
+}
+
+async function setFavorite(recipeId, on) {
+    requireConfig();
+    if (on) {
+        const { error } = await sb.from("favorites").insert({ recipe_id: recipeId });
+        if (error && error.code !== "23505") throw toError(error);
+    } else {
+        const { error } = await sb.from("favorites").delete().eq("recipe_id", recipeId);
+        if (error) throw toError(error);
+    }
 }
 
 /** Rezept zurück ins Import-Format (zum Weitergeben oder Bearbeiten mit der KI) */
@@ -147,15 +226,46 @@ async function initAuth() {
     document.querySelectorAll("[data-guest]").forEach(el => { el.hidden = currentUser.loggedIn; });
     document.querySelectorAll("[data-logged-in]").forEach(el => { el.hidden = !currentUser.loggedIn; });
 
+    const userEmail = document.getElementById("userEmail");
+    if (userEmail) userEmail.textContent = currentUser.email || "";
+
     const logoutButton = document.getElementById("logoutButton");
     if (logoutButton && !logoutButton.dataset.bound) {
         logoutButton.dataset.bound = "1";
-        logoutButton.addEventListener("click", async () => {
-            await sb.auth.signOut();
-            window.location.reload();
-        });
+        logoutButton.addEventListener("click", signOutAndReload);
     }
     return currentUser;
+}
+
+// Der Service Worker speichert Rezeptdaten nach Adresse, nicht nach Konto.
+// Beim Abmelden bzw. Kontowechsel löschen, damit auf geteilten Geräten keine
+// privaten Sammlungen oder fremden Favoriten offline sichtbar bleiben.
+async function clearPrivateCaches() {
+    try {
+        localStorage.removeItem("offlinePrefetchAt");
+        if (!("caches" in window)) return;
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(k => k.startsWith("data-")).map(k => caches.delete(k)));
+    } catch {
+        // Speicher nicht verfügbar – nichts zu löschen
+    }
+}
+
+async function signOutAndReload() {
+    try {
+        await sb.auth.signOut();
+    } catch {
+        // offline: die lokale Sitzung wird trotzdem entfernt
+    }
+    await clearPrivateCaches();
+    window.location.reload();
+}
+
+// Auch beim automatischen Abmelden (z. B. abgelaufene Sitzung in einem anderen Tab)
+if (sb) {
+    sb.auth.onAuthStateChange(event => {
+        if (event === "SIGNED_OUT") clearPrivateCaches();
+    });
 }
 
 

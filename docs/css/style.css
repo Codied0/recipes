@@ -453,6 +453,78 @@ textarea {
     .chip.active { color: var(--bg); }
 }
 
+/* Bereiche: Meine Rezepte / Sammlungen / Favoriten */
+.scopeTabs {
+    display: flex;
+    gap: 4px;
+    margin: 16px calc(-1 * var(--gutter)) 0;
+    padding: 0 var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    border-bottom: 1px solid var(--border);
+}
+
+.scopeTabs::-webkit-scrollbar { display: none; }
+
+.scopeTab {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.scopeTab.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+}
+
+@media (hover: hover) {
+    .scopeTab:hover:not(.active) { color: var(--text); }
+}
+
+/* Nachladen beim Scrollen */
+.loadMore {
+    display: flex;
+    justify-content: center;
+    min-height: 1px;
+    padding: 20px 0 0;
+}
+
+.spinner {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.spinner::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner::before { animation-duration: 2.4s; }
+}
+
 .recipeGrid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -866,7 +938,162 @@ textarea {
 
 .recipeFooter a { color: var(--accent); word-break: break-all; }
 
+.recipeFooter .button { word-break: normal; }
+.recipeFooter .button.primary { color: #fff; }
+
 .tagList { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Herkunft aus einer Sammlung */
+.collectionNote {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.collectionNote p { margin: 0; }
+.licenseNote { font-size: 12px; color: var(--muted); }
+
+/* Favoriten-Herz */
+.favoriteButton svg { transition: fill 0.15s ease, color 0.15s ease, transform 0.15s ease; }
+.favoriteButton.active { color: var(--accent); }
+.favoriteButton.active svg { fill: currentColor; }
+.favoriteButton:active svg { transform: scale(0.85); }
+
+/* Bildnachweis unter dem Foto */
+.imageCredit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.imageCredit a { color: inherit; }
+
+.suggestedRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.suggestedLabel {
+    padding: 3px 10px;
+    font-weight: 600;
+    color: var(--accent);
+    background-color: var(--accent-soft);
+    border-radius: 999px;
+}
+
+/* Dialog: Fotovorschläge */
+.photoDialog {
+    width: min(760px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 16px;
+    overflow-y: auto;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.photoDialog::backdrop {
+    background-color: rgba(20, 18, 16, 0.55);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+.photoDialogHead {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.photoSearchRow {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+}
+
+.photoSearchRow input { flex: 1; min-width: 0; }
+
+.photoDialogNote {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--text);
+    background-color: var(--accent-soft);
+    border-radius: var(--radius-sm);
+}
+
+.photoDialogStatus { margin: 24px 0; }
+
+.photoGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.photoOption {
+    position: relative;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background-color: var(--surface-2);
+    border: 3px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.photoOption img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.photoBy {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px 6px 4px;
+    overflow: hidden;
+    font-size: 11px;
+    text-align: left;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #fff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+}
+
+.photoOption:active { transform: scale(0.97); }
+.photoOption.selected { border-color: var(--accent); }
+.photoOption:disabled { cursor: wait; }
+.photoOption:disabled:not(.selected) { opacity: 0.5; }
+
+@media (hover: hover) {
+    .photoOption:hover:not(:disabled) { border-color: var(--accent); }
+}
+
+.photoDialogFoot { margin-top: 12px; font-size: 12px; text-align: right; }
+
+@media (min-width: 640px) {
+    .photoDialog { padding: 24px; }
+    .photoGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 .tag {
     padding: 4px 10px;
@@ -956,6 +1183,20 @@ textarea {
     font-size: 14px;
     color: var(--muted);
 }
+
+.footer > a,
+.footer > span { padding: 8px 0; }
+
+.footerEmail {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Anmeldeseite: Knöpfe mittig */
+.centerRow { justify-content: center; }
+#loggedInSection h1 { margin-top: 0; }
 
 /* Offline-Hinweis direkt unter der Kopfleiste */
 #offlineBanner {

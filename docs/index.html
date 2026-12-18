@@ -31,6 +31,8 @@
             <h1>Rezepte</h1>
             <p id="recipeCount" class="muted">Lade Rezepte …</p>
 
+            <div id="scopeTabs" class="scopeTabs" role="tablist" aria-label="Bereiche" hidden></div>
+
             <div class="searchBox">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                 <input type="search" id="search" placeholder="Rezept oder Zutat suchen" enterkeyhint="search" autocomplete="off">
@@ -41,16 +43,22 @@
 
         <ul id="recipeList" class="recipeGrid"></ul>
 
+        <div id="loadMore" class="loadMore" aria-live="polite">
+            <span id="loadingIndicator" class="spinner" hidden>Lade weitere Rezepte …</span>
+            <button type="button" id="retryButton" class="button small" hidden>Erneut versuchen</button>
+        </div>
+
         <div id="emptyState" class="emptyState" hidden>
             <p id="emptyMessage"></p>
-            <a href="import.html" class="button primary" data-admin hidden>Rezepte importieren</a>
+            <a href="import.html" id="emptyImportLink" class="button primary" data-admin hidden>Rezepte importieren</a>
         </div>
     </main>
 
     <footer class="footer">
         <button type="button" id="installLink" class="linkButton" hidden>Als App installieren</button>
-        <a href="import.html" data-guest>Anmelden</a>
-        <button type="button" id="logoutButton" class="linkButton" data-admin hidden>Abmelden</button>
+        <a href="login.html?next=index.html" data-guest>Anmelden</a>
+        <span id="userEmail" class="muted footerEmail" data-logged-in hidden></span>
+        <button type="button" id="logoutButton" class="linkButton" data-logged-in hidden>Abmelden</button>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>

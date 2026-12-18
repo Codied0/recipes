@@ -1,4 +1,11 @@
 -- =====================================================================
+-- WICHTIG: Nach diesem Skript muss IMMER auch supabase/migration-002.sql
+-- ausgeführt werden – bei neuen und bei bestehenden Projekten (auch wenn
+-- dieses Skript erneut ausgeführt wurde). Erst sie setzt die aktuellen
+-- Leseregeln, Sammlungen, Favoriten, Suche und den neuen Import.
+-- =====================================================================
+
+-- =====================================================================
 -- Rezeptmanager – Supabase-Setup
 -- Komplett im Supabase-Dashboard unter "SQL Editor" ausführen.
 -- Das Skript kann gefahrlos mehrfach ausgeführt werden.

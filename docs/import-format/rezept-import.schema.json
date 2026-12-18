@@ -97,6 +97,11 @@
           "pattern": "^https?://",
           "maxLength": 2000,
           "description": "Öffentlich erreichbare Bild-URL. Nur angeben, wenn sie wirklich existiert, sonst null."
+        },
+        "externalId": {
+          "type": ["string", "null"],
+          "maxLength": 500,
+          "description": "Eindeutige ID aus der Quelle (z. B. URL) – nur für Datensatz-Importe."
         }
       }
     },

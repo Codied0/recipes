@@ -7,6 +7,19 @@ let recipe = null;
 let servings = 1;
 const doneIngredients = new Set();
 
+// Anmelden-Link führt nach der Anmeldung zurück zu diesem Rezept
+document.getElementById("loginLink").href = "login.html?next="
+    + encodeURIComponent(/^\d+$/.test(id || "") ? `recipe.html?id=${id}` : "index.html");
+
+// Nur http(s)-Links aus Daten übernehmen
+function safeUrl(value) {
+    return typeof value === "string" && /^https?:\/\//i.test(value) ? value : null;
+}
+
+function externalLink(url, text) {
+    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
+}
+
 
 // ---------- Darstellung ----------
 
@@ -21,6 +34,37 @@ function renderHero() {
     }
     document.getElementById("removePhotoButton").hidden = !(currentUser.admin && recipe.imagePath);
     document.getElementById("photoButton").textContent = recipe.imagePath ? "Foto ändern" : "Foto hinzufügen";
+    renderCredit();
+}
+
+// Bildnachweis unter dem Foto (nur für fremde Fotos, nicht für eigene Uploads)
+function renderCredit() {
+    const box = document.getElementById("imageCredit");
+    const credit = recipe.imageCredit;
+    const showsExternal = Boolean(recipe.image) && !recipe.imagePath;
+    const parts = [];
+
+    if (showsExternal && credit && typeof credit === "object") {
+        const name = credit.photographer || "Unbekannt";
+        const nameUrl = safeUrl(credit.photographer_url);
+        const sourceName = credit.source || "Pexels";
+        const sourceUrl = safeUrl(credit.url);
+        parts.push(`<span>Foto: ${nameUrl ? externalLink(nameUrl, name) : escapeHtml(name)}`
+            + ` / ${sourceUrl ? externalLink(sourceUrl, sourceName) : escapeHtml(sourceName)}</span>`);
+    }
+
+    if (showsExternal && recipe.imageSuggested && currentUser.admin) {
+        parts.push(`
+            <span class="suggestedRow">
+                <span class="suggestedLabel">Automatisch ausgewählt</span>
+                <button type="button" class="button small" data-accept-photo>Übernehmen</button>
+                <button type="button" class="button small" data-other-photo>Anderes wählen</button>
+            </span>
+        `);
+    }
+
+    box.innerHTML = parts.join("");
+    box.hidden = parts.length === 0;
 }
 
 function renderFacts() {
@@ -90,11 +134,25 @@ function renderFooter() {
     if (recipe.tags.length) {
         parts.push(`<div class="tagList">${recipe.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}</div>`);
     }
-    if (recipe.source) {
-        const isUrl = /^https?:\/\//.test(recipe.source);
-        const source = isUrl
-            ? `<a href="${escapeHtml(recipe.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(recipe.source)}</a>`
-            : escapeHtml(recipe.source);
+    const sourceUrl = safeUrl(recipe.source);
+    const collection = recipe.collection;
+
+    if (collection) {
+        const collectionSourceUrl = safeUrl(collection.source_url);
+        const sourceName = collection.source_name
+            ? (collectionSourceUrl ? externalLink(collectionSourceUrl, collection.source_name) : escapeHtml(collection.source_name))
+            : "";
+        parts.push(`
+            <div class="collectionNote">
+                <p>Aus der Sammlung „${escapeHtml(collection.name)}“${sourceName ? ` · Quelle: ${sourceName}` : ""}</p>
+                ${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" class="button small primary originalLink" target="_blank" rel="noopener noreferrer">Original ansehen</a>` : ""}
+                ${collection.license_note ? `<p class="licenseNote">${escapeHtml(collection.license_note)}</p>` : ""}
+            </div>
+        `);
+    }
+
+    if (recipe.source && !(collection && sourceUrl)) {
+        const source = sourceUrl ? externalLink(sourceUrl, recipe.source) : escapeHtml(recipe.source);
         parts.push(`<p class="muted">Quelle: ${source}</p>`);
     }
     document.getElementById("recipeFooter").innerHTML = parts.join("");
@@ -312,6 +370,203 @@ document.getElementById("deleteButton").addEventListener("click", async () => {
 });
 
 
+// ---------- Favoriten ----------
+
+const favoriteButton = document.getElementById("favoriteButton");
+let favoriteBusy = false;
+
+function renderFavorite(on) {
+    favoriteButton.setAttribute("aria-pressed", String(on));
+    favoriteButton.classList.toggle("active", on);
+    const label = on ? "Aus Favoriten entfernen" : "Als Favorit merken";
+    favoriteButton.setAttribute("aria-label", label);
+    favoriteButton.title = label;
+}
+
+async function loadFavorite() {
+    if (!currentUser.loggedIn || !recipe) return;
+    try {
+        renderFavorite(await isFavorite(recipe.id));
+    } catch {
+        // offline o. Ä. – Herz bleibt leer
+    }
+}
+
+favoriteButton.addEventListener("click", async () => {
+    if (!recipe || favoriteBusy) return;
+    const wasOn = favoriteButton.getAttribute("aria-pressed") === "true";
+    favoriteBusy = true;
+    renderFavorite(!wasOn); // sofort anzeigen, bei Fehler zurücksetzen
+    try {
+        await setFavorite(recipe.id, !wasOn);
+        showToast(wasOn ? "Aus Favoriten entfernt" : "Zu Favoriten hinzugefügt");
+    } catch (error) {
+        renderFavorite(wasOn);
+        showToast(error.message || "Favorit konnte nicht gespeichert werden", true);
+    } finally {
+        favoriteBusy = false;
+    }
+});
+
+
+// ---------- Admin: Fotovorschläge ----------
+
+const photoDialog = document.getElementById("photoDialog");
+const photoQuery = document.getElementById("photoQuery");
+const photoGrid = document.getElementById("photoGrid");
+const photoDialogStatus = document.getElementById("photoDialogStatus");
+let suggestedPhotos = [];
+let photoRequestId = 0;
+let photoSaving = false;
+
+function openPhotoDialog() {
+    if (!recipe) return;
+    photoQuery.value = recipe.title;
+    document.getElementById("photoDialogNote").hidden = !recipe.imagePath;
+    if (typeof photoDialog.showModal === "function") {
+        if (!photoDialog.open) photoDialog.showModal();
+    } else {
+        photoDialog.setAttribute("open", "");
+    }
+    searchPhotos();
+}
+
+function closePhotoDialog() {
+    if (typeof photoDialog.close === "function") photoDialog.close();
+    else photoDialog.removeAttribute("open");
+}
+
+async function photoErrorMessage(error) {
+    const status = error?.context?.status;
+    if (!navigator.onLine) return "Keine Verbindung. Bitte Internet prüfen.";
+    if (status === 404 || /not found|failed to send a request/i.test(error?.message || "")) {
+        return "Fotovorschläge sind noch nicht eingerichtet.";
+    }
+    if (status === 401 || status === 403) return "Keine Berechtigung. Bitte neu anmelden.";
+    try {
+        const body = await error?.context?.json?.();
+        if (body?.error) return String(body.error);
+    } catch {
+        // kein JSON
+    }
+    return "Fotovorschläge konnten nicht geladen werden.";
+}
+
+async function searchPhotos() {
+    const query = photoQuery.value.trim();
+    if (!query) return;
+    const requestId = ++photoRequestId;
+    suggestedPhotos = [];
+    photoGrid.innerHTML = "";
+    photoDialogStatus.textContent = "Suche Fotos …";
+    photoDialogStatus.hidden = false;
+
+    try {
+        const { data, error } = await sb.functions.invoke("photos", { body: { mode: "suggest", query } });
+        if (requestId !== photoRequestId) return;
+        if (error) throw error;
+        if (data?.error) throw new Error(String(data.error));
+
+        suggestedPhotos = (Array.isArray(data?.photos) ? data.photos : [])
+            .filter(p => safeUrl(p?.src))
+            .slice(0, 8);
+        if (!suggestedPhotos.length) {
+            photoDialogStatus.textContent = "Keine Fotos gefunden. Versuche einen anderen Suchbegriff.";
+            return;
+        }
+        photoDialogStatus.hidden = true;
+        photoGrid.innerHTML = suggestedPhotos.map((p, index) => `
+            <button type="button" class="photoOption" data-index="${index}"
+                aria-label="${escapeHtml(p.alt || `Foto von ${p.photographer || "unbekannt"}`)} auswählen">
+                <img src="${escapeHtml(safeUrl(p.thumb) || p.src)}" alt="" loading="lazy" decoding="async">
+                ${p.photographer ? `<span class="photoBy">${escapeHtml(p.photographer)}</span>` : ""}
+            </button>
+        `).join("");
+    } catch (error) {
+        if (requestId !== photoRequestId) return;
+        photoDialogStatus.textContent = error instanceof Error && !error.context && error.message && !/fetch/i.test(error.message)
+            ? error.message
+            : await photoErrorMessage(error);
+        photoDialogStatus.hidden = false;
+    }
+}
+
+async function choosePhoto(photo, button) {
+    if (photoSaving) return;
+    photoSaving = true;
+    photoGrid.querySelectorAll(".photoOption").forEach(b => { b.disabled = true; });
+    button?.classList.add("selected");
+
+    const credit = {
+        photographer: photo.photographer || null,
+        photographer_url: safeUrl(photo.photographer_url),
+        url: safeUrl(photo.url),
+        source: "Pexels"
+    };
+    try {
+        const { error } = await sb.from("recipes")
+            .update({ image_url: photo.src, image_credit: credit, image_suggested: false })
+            .eq("id", recipe.id);
+        if (error) throw toError(error);
+
+        recipe.imageUrl = photo.src;
+        recipe.imageCredit = credit;
+        recipe.imageSuggested = false;
+        if (!recipe.imagePath) recipe.image = photo.src;
+        renderHero();
+        closePhotoDialog();
+        showToast(recipe.imagePath ? "Foto gespeichert (eigenes Foto hat Vorrang)" : "Foto gespeichert");
+    } catch (error) {
+        button?.classList.remove("selected");
+        showToast(error.message, true);
+    } finally {
+        photoSaving = false;
+        photoGrid.querySelectorAll(".photoOption").forEach(b => { b.disabled = false; });
+    }
+}
+
+document.getElementById("suggestPhotoButton").addEventListener("click", openPhotoDialog);
+document.getElementById("photoDialogClose").addEventListener("click", closePhotoDialog);
+
+document.getElementById("photoSearchForm").addEventListener("submit", event => {
+    event.preventDefault();
+    searchPhotos();
+});
+
+photoGrid.addEventListener("click", event => {
+    const button = event.target.closest(".photoOption");
+    if (!button) return;
+    const photo = suggestedPhotos[Number(button.dataset.index)];
+    if (photo) choosePhoto(photo, button);
+});
+
+// Klick auf den abgedunkelten Hintergrund schließt den Dialog
+photoDialog.addEventListener("click", event => {
+    if (event.target === photoDialog) closePhotoDialog();
+});
+
+// "Übernehmen" / "Anderes wählen" beim automatisch gewählten Foto
+document.getElementById("imageCredit").addEventListener("click", async event => {
+    if (event.target.closest("[data-other-photo]")) {
+        openPhotoDialog();
+        return;
+    }
+    const accept = event.target.closest("[data-accept-photo]");
+    if (!accept) return;
+    accept.disabled = true;
+    try {
+        const { error } = await sb.from("recipes").update({ image_suggested: false }).eq("id", recipe.id);
+        if (error) throw toError(error);
+        recipe.imageSuggested = false;
+        renderCredit();
+        showToast("Foto übernommen");
+    } catch (error) {
+        accept.disabled = false;
+        showToast(error.message, true);
+    }
+});
+
+
 // ---------- Laden ----------
 
 async function load() {
@@ -323,6 +578,7 @@ async function load() {
         servings = recipe.servings;
         render();
         document.getElementById("recipe").hidden = false;
+        loadFavorite();
     } catch (error) {
         document.getElementById("notFound").hidden = false;
         if (error.status !== 404) {

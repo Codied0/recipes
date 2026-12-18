@@ -16,6 +16,7 @@
     <meta name="apple-mobile-web-app-title" content="Rezepte">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/import.css">
 </head>
 <body>
     <header class="topbar">
@@ -41,20 +42,6 @@
             <h1>Keine Berechtigung</h1>
             <p class="muted">Dieser Account darf keine Rezepte importieren.</p>
             <button type="button" id="logoutButton2" class="button">Abmelden</button>
-        </section>
-
-        <!-- Anmeldung -->
-        <section id="loginSection" hidden>
-            <h1>Anmelden</h1>
-            <p class="muted">Zum Importieren und Bearbeiten von Rezepten.</p>
-            <form id="loginForm" class="panel form">
-                <label for="email">E-Mail</label>
-                <input type="email" id="email" autocomplete="username" inputmode="email" autocapitalize="off" required>
-                <label for="password">Passwort</label>
-                <input type="password" id="password" autocomplete="current-password" required>
-                <p id="loginError" class="error" hidden></p>
-                <button type="submit" class="button primary block">Anmelden</button>
-            </form>
         </section>
 
         <!-- Import -->
@@ -104,17 +91,77 @@
             </form>
 
             <div id="importResult" class="panel" hidden></div>
+
+            <!-- Ganze Datensätze importieren (JSON, JSON Lines, CSV) -->
+            <h2 class="datasetHeading">Datensatz importieren</h2>
+            <p class="muted">Viele Rezepte auf einmal aus einer Datei, z. B. dem „German Recipes Dataset“ (chefkoch.de) von Kaggle. Erlaubt sind JSON, JSON Lines und CSV.</p>
+
+            <div id="datasetPanel" class="panel form datasetPanel">
+                <div class="buttonRow datasetFileRow">
+                    <label class="button small fileButton">
+                        Datei wählen
+                        <input type="file" id="datasetFile" accept=".json,.jsonl,.ndjson,.csv,.txt,application/json,text/csv,text/plain">
+                    </label>
+                </div>
+                <p id="datasetInfo" class="preview" hidden></p>
+
+                <div id="datasetOptions" class="form" hidden>
+                    <h3>Felder zuordnen</h3>
+                    <p class="muted">Welche Spalte der Datei gehört zu welchem Feld? Pflichtfelder sind mit * markiert.</p>
+                    <div id="mappingGrid" class="mappingGrid"></div>
+
+                    <label for="defaultServings">Portionen, wenn nicht angegeben</label>
+                    <input type="number" id="defaultServings" min="1" max="100" step="1" value="4" inputmode="numeric">
+
+                    <h3>Sammlung</h3>
+                    <label for="collectionSelect">Importieren in</label>
+                    <select id="collectionSelect">
+                        <option value="new">Neue Sammlung …</option>
+                    </select>
+
+                    <div id="newCollection" class="form newCollection">
+                        <label for="collectionName">Name der Sammlung</label>
+                        <input type="text" id="collectionName" maxlength="60" placeholder="z. B. Chefkoch">
+                        <label for="collectionSourceName">Quelle</label>
+                        <input type="text" id="collectionSourceName" maxlength="100" placeholder="z. B. chefkoch.de">
+                        <label for="collectionSourceUrl">Quell-URL</label>
+                        <input type="url" id="collectionSourceUrl" placeholder="https://…" inputmode="url" autocapitalize="off">
+                        <label for="collectionLicense">Lizenzhinweis</label>
+                        <textarea id="collectionLicense" class="shortText" maxlength="500" placeholder="z. B. Rezepte von chefkoch.de, nur für den privaten Gebrauch"></textarea>
+                        <label class="checkRow">
+                            <input type="checkbox" id="collectionPublic">
+                            <span>Öffentlich (auch ohne Anmeldung sichtbar)</span>
+                        </label>
+                        <p class="datasetWarning">Rezepte von fremden Seiten sind meist urheberrechtlich geschützt. Lass die Sammlung nicht öffentlich, außer die Lizenz erlaubt die Veröffentlichung ausdrücklich.</p>
+                    </div>
+
+                    <button type="button" id="previewButton" class="button block">Vorschau erstellen</button>
+                    <div id="datasetPreview" class="preview" hidden></div>
+                    <button type="button" id="startImport" class="button primary block" disabled>Import starten</button>
+                </div>
+
+                <div id="importProgress" class="importProgress" hidden>
+                    <progress id="progressBar" max="1" value="0"></progress>
+                    <p id="progressText" role="status"></p>
+                    <p class="muted">Seite während des Imports geöffnet lassen.</p>
+                    <button type="button" id="cancelImport" class="button small">Abbrechen</button>
+                </div>
+            </div>
+
+            <div id="datasetResult" class="panel datasetResult" hidden></div>
         </section>
     </main>
 
     <footer class="footer">
-        <button type="button" id="logoutButton" class="linkButton" data-admin hidden>Abmelden</button>
+        <button type="button" id="logoutButton" class="linkButton" data-logged-in hidden>Abmelden</button>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="js/config.js"></script>
     <script src="js/app.js"></script>
     <script src="js/validate.js"></script>
+    <script src="js/ingredient-parser.js"></script>
+    <script src="js/dataset-import.js"></script>
     <script src="js/import.js"></script>
 </body>
 </html>

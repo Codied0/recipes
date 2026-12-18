@@ -24,6 +24,10 @@
                 <span>Rezepte</span>
             </a>
             <div class="topbarActions">
+                <button type="button" id="favoriteButton" class="iconButton favoriteButton" aria-pressed="false"
+                    aria-label="Als Favorit merken" title="Als Favorit merken" data-logged-in hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.6 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>
+                </button>
                 <button type="button" id="shareButton" class="iconButton" aria-label="Teilen" title="Teilen">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
                 </button>
@@ -42,6 +46,7 @@
 
         <article id="recipe" hidden>
             <div id="recipeHero" class="recipeHero"></div>
+            <div id="imageCredit" class="imageCredit" hidden></div>
 
             <div class="recipeHead">
                 <p id="recipeCategory" class="eyebrow"></p>
@@ -53,6 +58,7 @@
             <div class="actionRow">
                 <button type="button" id="exportButton" class="button small">Export (.json)</button>
                 <button type="button" id="photoButton" class="button small" data-admin hidden>Foto ändern</button>
+                <button type="button" id="suggestPhotoButton" class="button small" data-admin hidden>Fotovorschläge</button>
                 <button type="button" id="removePhotoButton" class="button small" data-admin hidden>Foto entfernen</button>
                 <button type="button" id="deleteButton" class="button small danger" data-admin hidden>Löschen</button>
                 <input type="file" id="photoInput" accept="image/*" hidden>
@@ -99,12 +105,30 @@
 
             <div id="recipeFooter" class="recipeFooter"></div>
         </article>
+
+        <!-- Admin: Fotovorschläge -->
+        <dialog id="photoDialog" class="photoDialog" aria-labelledby="photoDialogTitle">
+            <form id="photoSearchForm" class="photoDialogHead">
+                <h2 id="photoDialogTitle">Fotovorschläge</h2>
+                <button type="button" id="photoDialogClose" class="iconButton" aria-label="Schließen">✕</button>
+                <div class="photoSearchRow">
+                    <label for="photoQuery" class="srOnly">Suchbegriff</label>
+                    <input type="text" id="photoQuery" enterkeyhint="search" autocomplete="off">
+                    <button type="submit" class="button small primary">Suchen</button>
+                </div>
+            </form>
+            <p id="photoDialogNote" class="photoDialogNote" hidden>Dieses Rezept hat ein eigenes hochgeladenes Foto. Es wird weiterhin bevorzugt angezeigt; der Vorschlag wird nur zusätzlich gespeichert.</p>
+            <p id="photoDialogStatus" class="muted center photoDialogStatus"></p>
+            <div id="photoGrid" class="photoGrid"></div>
+            <p class="photoDialogFoot muted">Fotos von <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a></p>
+        </dialog>
     </main>
 
     <footer class="footer">
         <button type="button" id="installLink" class="linkButton" hidden>Als App installieren</button>
-        <a href="import.html" data-guest>Anmelden</a>
-        <button type="button" id="logoutButton" class="linkButton" data-admin hidden>Abmelden</button>
+        <a href="login.html" id="loginLink" data-guest>Anmelden</a>
+        <span id="userEmail" class="muted footerEmail" data-logged-in hidden></span>
+        <button type="button" id="logoutButton" class="linkButton" data-logged-in hidden>Abmelden</button>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>

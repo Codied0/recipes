@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Anmelden – Rezeptmanager</title>
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
+    <meta name="robots" content="noindex">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Rezepte">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbarInner">
+            <a href="./" class="backButton" aria-label="Zurück zur Übersicht">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                <span>Rezepte</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="narrow">
+        <p id="loading" class="muted center">Lade …</p>
+
+        <!-- Supabase nicht eingerichtet -->
+        <section id="notConfigured" class="panel center" hidden>
+            <h1>Noch nicht eingerichtet</h1>
+            <p class="muted">Trage die Supabase-Daten in <code>docs/js/config.js</code> ein (siehe README).</p>
+        </section>
+
+        <!-- Bereits angemeldet -->
+        <section id="loggedInSection" class="panel center" hidden>
+            <h1>Angemeldet</h1>
+            <p class="muted">Angemeldet als <strong id="loggedInEmail"></strong></p>
+            <div class="buttonRow centerRow">
+                <a href="./" class="button primary">Zur Übersicht</a>
+                <button type="button" id="signOutButton" class="button">Abmelden</button>
+            </div>
+        </section>
+
+        <!-- Anmeldung -->
+        <section id="loginSection" hidden>
+            <h1>Anmelden</h1>
+            <p class="muted">Mit Account siehst du alle Sammlungen und kannst Favoriten speichern.</p>
+            <form id="loginForm" class="panel form">
+                <label for="email">E-Mail</label>
+                <input type="email" id="email" autocomplete="username" inputmode="email" autocapitalize="off" required>
+                <label for="password">Passwort</label>
+                <input type="password" id="password" autocomplete="current-password" required>
+                <p id="loginError" class="error" hidden></p>
+                <button type="submit" class="button primary block">Anmelden</button>
+            </form>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <a href="./">Zur Übersicht</a>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/login.js"></script>
+</body>
+</html>

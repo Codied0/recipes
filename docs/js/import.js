@@ -1,4 +1,4 @@
-// Anmeldung und Import von KI-Importdateien
+// Import von KI-Importdateien (Datensätze: siehe dataset-import.js)
 
 const importText = document.getElementById("importText");
 const importButton = document.getElementById("importButton");
@@ -9,35 +9,9 @@ const importResult = document.getElementById("importResult");
 let parsed = null;
 
 
-// ---------- Anmeldung ----------
+// ---------- Abmelden (Anmeldung über login.html) ----------
 
-document.getElementById("loginForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    const loginError = document.getElementById("loginError");
-    const button = event.submitter;
-    loginError.hidden = true;
-    if (button) button.disabled = true;
-
-    const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById("email").value.trim(),
-        password: document.getElementById("password").value
-    });
-
-    if (error) {
-        loginError.textContent = /invalid/i.test(error.message)
-            ? "E-Mail oder Passwort falsch."
-            : toError(error).message;
-        loginError.hidden = false;
-        if (button) button.disabled = false;
-        return;
-    }
-    window.location.reload();
-});
-
-document.getElementById("logoutButton2").addEventListener("click", async () => {
-    await sb.auth.signOut();
-    window.location.reload();
-});
+document.getElementById("logoutButton2").addEventListener("click", signOutAndReload);
 
 
 // ---------- Prompt kopieren ----------
@@ -201,15 +175,19 @@ document.getElementById("importForm").addEventListener("submit", async event => 
 
 (async function init() {
     const user = await initAuth();
+
+    if (sb && !user.loggedIn) {
+        window.location.replace("login.html?next=import.html");
+        return;
+    }
     document.getElementById("loading").hidden = true;
 
     if (!sb) {
         document.getElementById("notConfigured").hidden = false;
-    } else if (!user.loggedIn) {
-        document.getElementById("loginSection").hidden = false;
     } else if (!user.admin) {
         document.getElementById("notAdmin").hidden = false;
     } else {
         document.getElementById("importSection").hidden = false;
+        if (typeof initDatasetImport === "function") initDatasetImport();
     }
 })();

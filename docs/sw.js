@@ -7,11 +7,12 @@
 //
 // Nach Änderungen an DIESER Datei die Versionsnummer erhöhen.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 const IMAGE_CACHE = `images-${VERSION}`;
 const MAX_IMAGES = 300;
+const MAX_DATA_ENTRIES = 300;
 const NETWORK_TIMEOUT_MS = 4000;
 
 const SHELL_FILES = [
@@ -19,13 +20,18 @@ const SHELL_FILES = [
     "index.html",
     "recipe.html",
     "import.html",
+    "login.html",
     "css/style.css",
+    "css/import.css",
     "js/config.js",
     "js/app.js",
     "js/index.js",
     "js/recipe.js",
     "js/import.js",
+    "js/login.js",
     "js/validate.js",
+    "js/ingredient-parser.js",
+    "js/dataset-import.js",
     "manifest.webmanifest",
     "icon.svg",
     "icons/icon-192.png",
@@ -63,10 +69,14 @@ function timeout(ms) {
     return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
 }
 
-async function networkFirst(request, cacheName, { ignoreSearch = false } = {}) {
+async function networkFirst(request, cacheName, { ignoreSearch = false, maxEntries = 0 } = {}) {
     const cache = await caches.open(cacheName);
     const network = fetch(request).then(response => {
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok) {
+            cache.put(request, response.clone())
+                .then(() => { if (maxEntries) return trimCache(cacheName, maxEntries); })
+                .catch(() => {});
+        }
         return response;
     });
     network.catch(() => {});
@@ -124,11 +134,14 @@ self.addEventListener("fetch", event => {
         if (url.pathname.startsWith("/storage/v1/object/public/")) {
             event.respondWith(cacheFirst(request, IMAGE_CACHE));
         } else if (url.pathname.startsWith("/rest/v1/")) {
-            event.respondWith(networkFirst(request, DATA_CACHE));
+            // Tabellen und RPC-Aufrufe (search_recipes, recipe_categories …)
+            event.respondWith(networkFirst(request, DATA_CACHE, { maxEntries: MAX_DATA_ENTRIES }));
         }
-        // Login (/auth/v1/) und alles andere: nie zwischenspeichern
+        // Login (/auth/v1/), Edge Functions und alles andere: nie zwischenspeichern
         return;
     }
+
+    // Fremde Fotos (z. B. images.pexels.com) werden bewusst nicht gespeichert
 
     // Supabase-Bibliothek vom CDN
     if (url.hostname === "cdn.jsdelivr.net") {
