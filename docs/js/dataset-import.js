@@ -12,7 +12,8 @@
         { key: "title", label: "Titel", required: true, guesses: ["name", "title", "titel", "recipe_name", "strmeal"] },
         { key: "ingredients", label: "Zutaten", required: true, guesses: ["ingredients", "zutaten", "ingredient"] },
         { key: "instructions", label: "Anleitung", required: true, guesses: ["instructions", "anleitung", "zubereitung", "directions", "steps", "method", "strinstructions"] },
-        { key: "source", label: "Quelle/ID", guesses: ["url", "link", "source", "source_url", "id"] },
+        { key: "source", label: "Quelle (Link)", guesses: ["url", "link", "source", "source_url"] },
+        { key: "externalId", label: "Eindeutige ID", guesses: ["id", "externalid", "external_id", "uid"] },
         { key: "servings", label: "Portionen", guesses: ["servings", "portionen", "portions", "yield"] },
         { key: "category", label: "Kategorie", guesses: ["category", "kategorie", "strcategory"] },
         { key: "description", label: "Beschreibung", guesses: ["description", "beschreibung"] },
@@ -319,6 +320,24 @@
         return /^https?:\/\//i.test(text) && text.length <= 2000 ? text : null;
     }
 
+    // Kurzer, stabiler Hash (cyrb53) – für Inhalts-Kennungen ohne eigene ID
+    function hashText(text) {
+        let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+        for (let i = 0; i < text.length; i++) {
+            const ch = text.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 2654435761);
+            h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+    }
+
+    // Inhalt eines Rezepts (Zutaten + Schritte) als Hash: gleicher Inhalt = gleiche Kennung
+    function contentKey(recipe) {
+        return hashText(JSON.stringify([recipe.ingredients, recipe.steps]));
+    }
+
     /**
      * Wandelt einen Datensatz in ein Rezept im Import-Format um.
      * options: { defaultServings, categories }
@@ -354,7 +373,9 @@
             source: sourceText && sourceText.length <= 300 ? sourceText : null,
             imageUrl: toImageUrl(get("imageUrl"))
         };
-        if (sourceText) recipe.externalId = sourceText.slice(0, 500);
+        // Erkennungsmerkmal für erneute Importe: eigene ID, sonst Quell-Link, sonst Inhalt
+        const idText = asText(get("externalId"));
+        recipe.externalId = (idText || sourceText || "inhalt:" + contentKey(recipe)).slice(0, 500);
         return { recipe };
     }
 
@@ -376,7 +397,7 @@
     }
 
     globalThis.DatasetImport = {
-        DATASET_FIELDS, collectKeys, guessMapping, exampleValue, parseDatasetText,
+        DATASET_FIELDS, collectKeys, guessMapping, exampleValue, parseDatasetText, contentKey,
         convertRecord, convertIngredients, convertSteps, formatIngredient, suggestCollection
     };
 
@@ -489,18 +510,22 @@
         $("collectionPublic").checked = false;
     }
 
-    async function loadCollections() {
-        if (ui.collectionsLoaded || !sb) return;
+    async function loadCollections(force = false) {
+        if ((ui.collectionsLoaded && !force) || !sb) return;
         const select = $("collectionSelect");
         const { data, error } = await sb.from("collections").select("id,name,is_public").order("name");
         if (error) return;   // Tabelle fehlt o. Ä.: nur "Neue Sammlung" anbieten
         ui.collectionsLoaded = true;
+        const previous = select.value;
+        select.querySelectorAll("option:not([value='new'])").forEach(o => o.remove());
         for (const c of data) {
             const option = document.createElement("option");
             option.value = String(c.id);
             option.textContent = `${c.name}${c.is_public ? " (öffentlich)" : ""}`;
             select.appendChild(option);
         }
+        select.value = [...select.options].some(o => o.value === previous) ? previous : "new";
+        onCollectionChange();
     }
 
     function onCollectionChange() {
@@ -539,6 +564,7 @@
         $("collectionSelect").appendChild(option);
         $("collectionSelect").value = String(data.id);
         onCollectionChange();
+        window.dispatchEvent(new CustomEvent("collections-changed"));
         return data;
     }
 
@@ -572,6 +598,9 @@
 
         const valid = [];
         const skipped = [];
+        const idContent = new Map();  // externalId -> Inhalts-Hash
+        let duplicates = 0;
+        let conflicts = 0;
         const total = ui.records.length;
         for (let i = 0; i < total; i++) {
             if (i % YIELD_EVERY === 0) {
@@ -584,17 +613,30 @@
                 continue;
             }
             const result = await validateImport({ format: "rezeptmanager", version: 1, recipes: [recipe] });
-            if (result.ok) valid.push(result.data.recipes[0]);
-            else skipped.push({ index: i, title: recipe.title, reason: result.errors[0] });
+            if (!result.ok) {
+                skipped.push({ index: i, title: recipe.title, reason: result.errors[0] });
+                continue;
+            }
+            // Gleiche ID: gleicher Inhalt = Duplikat (überspringen), anderer Inhalt = Konflikt
+            const ready = result.data.recipes[0];
+            const key = contentKey(ready);
+            const seenKey = idContent.get(ready.externalId);
+            if (seenKey === key) {
+                duplicates++;
+                continue;
+            }
+            if (seenKey !== undefined) conflicts++;
+            else idContent.set(ready.externalId, key);
+            valid.push(ready);
         }
 
         ui.valid = valid;
-        renderPreview(valid, skipped);
+        renderPreview(valid, skipped, duplicates, conflicts);
         button.disabled = false;
         $("startImport").disabled = valid.length === 0;
     }
 
-    function renderPreview(valid, skipped) {
+    function renderPreview(valid, skipped, duplicates = 0, conflicts = 0) {
         const samples = valid.slice(0, 3).map(r => `
             <li>
                 <strong>${escapeHtml(r.title)}</strong>
@@ -608,6 +650,8 @@
 
         setMessage($("datasetPreview"), `
             <strong>${valid.length.toLocaleString("de-DE")} Rezepte bereit, ${skipped.length.toLocaleString("de-DE")} übersprungen</strong>
+            ${duplicates ? `<p>${duplicates.toLocaleString("de-DE")} doppelte Rezepte (gleiche ID und gleicher Inhalt) werden nur einmal importiert.</p>` : ""}
+            ${conflicts ? `<p class="datasetWarning">Achtung: ${conflicts.toLocaleString("de-DE")} Rezepte haben dieselbe ID oder denselben Quell-Link wie ein anderes Rezept mit anderem Inhalt und würden es überschreiben. Setze „Quelle (Link)“ und „Eindeutige ID“ auf „nicht verwenden“, dann wird der Inhalt als Kennung genommen.</p>` : ""}
             ${samples ? `<ul class="datasetSamples">${samples}</ul>` : ""}
             ${reasons ? `<p class="datasetSkipTitle">Beispiele für übersprungene Datensätze:</p><ul>${reasons}</ul>` : ""}
         `, valid.length ? "preview ok" : "preview bad");
@@ -765,6 +809,10 @@
             $("progressText").textContent += " – wird nach dem aktuellen Paket abgebrochen …";
         });
         window.addEventListener("beforeunload", warnBeforeLeave);
+        // z. B. nach dem Löschen einer Sammlung
+        window.addEventListener("collections-changed", () => {
+            if (ui.state !== "importing") loadCollections(true);
+        });
     }
 
     globalThis.initDatasetImport = initDatasetImport;

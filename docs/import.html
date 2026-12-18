@@ -149,6 +149,19 @@
             </div>
 
             <div id="datasetResult" class="panel datasetResult" hidden></div>
+
+            <!-- Sammlungen verwalten -->
+            <h2 class="datasetHeading">Sammlungen verwalten</h2>
+            <p class="muted">Eine Sammlung löschen entfernt alle ihre Rezepte, die Favoriten darauf und hochgeladene Fotos. „Meine Rezepte“ sind davon nicht betroffen.</p>
+            <div class="panel collectionsPanel">
+                <p id="collectionsStatus" class="muted">Lade Sammlungen …</p>
+                <ul id="collectionList" class="collectionList"></ul>
+                <div id="deleteProgress" class="importProgress" hidden>
+                    <progress id="deleteBar" max="1" value="0"></progress>
+                    <p id="deleteText" role="status"></p>
+                    <p class="muted">Seite während des Löschens geöffnet lassen.</p>
+                </div>
+            </div>
         </section>
     </main>
 

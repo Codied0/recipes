@@ -47,6 +47,7 @@ mit umrechenbaren Mengen, einzelnen Arbeitsschritten, Zeiten und Kategorie.
 - Ganze Datensätze (JSON, JSON Lines oder CSV) als eigene Sammlung importieren: Felder
   zuordnen, Zutatenzeilen wie „1/2 TL Zimt“ werden automatisch zerlegt, Vorschau vor dem
   Hochladen. Sammlungen sind standardmäßig nur für Angemeldete sichtbar.
+- Ganze Sammlungen löschen (mit allen Rezepten, Favoriten darauf und hochgeladenen Fotos)
 - Fotovorschläge von [Pexels](https://www.pexels.com) mit Angabe des Fotografen; Rezepte
   ohne Foto bekommen automatisch einen Vorschlag, der bestätigt oder ersetzt werden kann
 
@@ -158,6 +159,7 @@ supabase/schema.sql            Tabellen, Zugriffsregeln, Import-Funktion, Foto-S
 supabase/migration-002.sql     Sammlungen, Favoriten, Suche (nach schema.sql ausführen)
 supabase/functions/photos/     Edge Function für Fotovorschläge
 supabase/photos-cron.sql       Zeitplan für die automatische Fotosuche
+tools/datensatz-ergaenzen/     Prompts und Skripte, um Datensätze per KI aufzubereiten
 .github/workflows/             Workflow, der Supabase wach hält
 ```
 
